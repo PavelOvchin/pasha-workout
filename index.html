@@ -255,6 +255,55 @@
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+  /* Синхронизация */
+  .sync-card {
+    background: linear-gradient(135deg, #1a2332 0%, #2a3441 100%);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+    border: 1px solid #2a3441;
+  }
+  .sync-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .sync-buttons.cloud-row {
+    grid-template-columns: 1fr 1fr;
+    margin-top: 8px;
+    margin-bottom: 0;
+  }
+  .sync-btn {
+    padding: 12px 8px;
+    background: #0f1419;
+    border: 1px solid #2a3441;
+    color: #e6e6e6;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .sync-btn:active { background: #4a9eff; color: #fff; border-color: #4a9eff; }
+  .sync-btn.cloud-save {
+    background: #1a3a2a;
+    border-color: #50c878;
+    color: #50c878;
+  }
+  .sync-btn.cloud-save:active { background: #50c878; color: #fff; }
+  .sync-btn.cloud-load {
+    background: #1a2a3a;
+    border-color: #4a9eff;
+    color: #4a9eff;
+  }
+  .sync-btn.cloud-load:active { background: #4a9eff; color: #fff; }
+  .sync-hint {
+    text-align: center;
+    color: #8b95a5;
+    font-size: 12px;
+  }
+
   /* PWA: баннер установки */
   .install-banner {
     position: fixed; bottom: 90px; left: 16px; right: 16px;
@@ -290,7 +339,7 @@
   }
   .offline-banner.show { display: block; }
 
-  /* Модалка напоминаний */
+  /* Модалка */
   .modal-overlay {
     position: fixed; inset: 0; background: rgba(0,0,0,0.7);
     display: none; align-items: center; justify-content: center;
@@ -323,6 +372,42 @@
   .perm-granted { background: rgba(80, 200, 120, 0.15); color: #50c878; }
   .perm-denied { background: rgba(255, 90, 90, 0.15); color: #ff5a5a; }
   .perm-default { background: rgba(74, 158, 255, 0.15); color: #4a9eff; }
+
+  /* Модалка кода */
+  #code-textarea {
+    width: 100%;
+    min-height: 120px;
+    background: #0f1419;
+    border: 1px solid #2a3441;
+    color: #e6e6e6;
+    border-radius: 8px;
+    padding: 10px;
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    resize: vertical;
+    margin-bottom: 12px;
+  }
+  #code-textarea:focus { outline: none; border-color: #4a9eff; }
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .modal-btn {
+    flex: 1;
+    padding: 12px;
+    background: #2a3441;
+    border: none;
+    color: #e6e6e6;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .modal-btn.primary {
+    background: linear-gradient(135deg, #4a9eff 0%, #2d7dd2 100%);
+    color: #fff;
+  }
+  .modal-btn:active { transform: scale(0.98); }
 
   @media (min-width: 600px) {
     .container { max-width: 600px; margin: 0 auto; }
@@ -358,6 +443,20 @@
   </div>
 
   <div id="stats-view" class="hidden">
+    <div class="section-title">Синхронизация между устройствами</div>
+    <div class="sync-card">
+      <div class="sync-buttons">
+        <button class="sync-btn" id="btn-export">📤 Экспорт</button>
+        <button class="sync-btn" id="btn-import">📥 Импорт</button>
+        <button class="sync-btn" id="btn-code">🔗 Через код</button>
+      </div>
+      <div class="sync-buttons cloud-row">
+        <button class="sync-btn cloud-save" id="btn-cloud-save">☁️ В облако</button>
+        <button class="sync-btn cloud-load" id="btn-cloud-load">☁️ Из облака</button>
+      </div>
+      <div class="sync-hint">Переноси данные между телефоном и ПК</div>
+    </div>
+
     <div class="section-title">Дашборд</div>
     <div class="chart-container">
       <h3>📈 Динамика среднего веса по упражнениям</h3>
@@ -398,6 +497,22 @@
     <button class="modal-close" id="modal-close">Закрыть</button>
   </div>
 </div>
+
+<!-- Модалка синхронизации через код -->
+<div class="modal-overlay" id="code-modal">
+  <div class="modal">
+    <h2 id="code-modal-title">🔗 Синхронизация через код</h2>
+    <p id="code-modal-desc">Скопируй код на одном устройстве и вставь на другом</p>
+    <textarea id="code-textarea" placeholder="Здесь появится код..."></textarea>
+    <div class="modal-actions">
+      <button class="modal-btn primary" id="code-action-btn">📋 Копировать</button>
+      <button class="modal-btn" id="code-close-btn">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- Скрытый input для импорта файла -->
+<input type="file" id="file-input" accept=".json" style="display:none">
 
 <div class="toast" id="toast"></div>
 
@@ -615,7 +730,6 @@ document.getElementById('save-btn').addEventListener('click', async () => {
   updateSaveButton();
   showToast('✓ Тренировка сохранена');
 
-  // После первого сохранения — предлагаем настроить напоминания
   if (!localStorage.getItem('pwa_reminder_offered')) {
     localStorage.setItem('pwa_reminder_offered', '1');
     setTimeout(() => openReminderModal(), 1500);
@@ -825,7 +939,7 @@ const permStatus = document.getElementById('perm-status');
 
 function getPermStatus() {
   if (!('Notification' in window)) return 'unsupported';
-  return Notification.permission; // 'granted' | 'denied' | 'default'
+  return Notification.permission;
 }
 
 function updatePermUI() {
@@ -917,7 +1031,6 @@ function scheduleReminder(opt) {
     delayMs = opt.minutes * 60 * 1000;
   }
 
-  // Сохраняем напоминание в localStorage, чтобы пережить перезагрузку
   const reminders = JSON.parse(localStorage.getItem('pasha_reminders') || '[]');
   const reminder = {
     id: Date.now(),
@@ -935,12 +1048,10 @@ function scheduleReminder(opt) {
 
 function fireReminder(id) {
   if (getPermStatus() !== 'granted') return;
-  // Удаляем из списка активных
   const reminders = JSON.parse(localStorage.getItem('pasha_reminders') || '[]');
   const filtered = reminders.filter(r => r.id !== id);
   localStorage.setItem('pasha_reminders', JSON.stringify(filtered));
 
-  // Показываем уведомление
   try {
     new Notification('💪 Пора на тренировку!', {
       body: 'Не пропусти сегодняшнюю тренировку',
@@ -952,7 +1063,6 @@ function fireReminder(id) {
   }
 }
 
-// Восстановление напоминаний после перезагрузки страницы
 function restoreReminders() {
   if (getPermStatus() !== 'granted') return;
   const reminders = JSON.parse(localStorage.getItem('pasha_reminders') || '[]');
@@ -967,6 +1077,206 @@ function restoreReminders() {
   });
   localStorage.setItem('pasha_reminders', JSON.stringify(active));
 }
+
+// ==================== СИНХРОНИЗАЦИЯ (ЛОКАЛЬНАЯ) ====================
+const codeModal = document.getElementById('code-modal');
+const codeTextarea = document.getElementById('code-textarea');
+const codeActionBtn = document.getElementById('code-action-btn');
+const codeModalTitle = document.getElementById('code-modal-title');
+const codeModalDesc = document.getElementById('code-modal-desc');
+let codeModalMode = 'export';
+
+// Экспорт в файл
+document.getElementById('btn-export').addEventListener('click', () => {
+  const data = loadData();
+  if (data.sessions.length === 0) {
+    showToast('Нет данных для экспорта', '#ff7a4a');
+    return;
+  }
+  const json = JSON.stringify(data, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `pasha-workout-${new Date().toISOString().split('T')[0]}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('📤 Файл сохранён');
+});
+
+// Импорт из файла
+document.getElementById('btn-import').addEventListener('click', () => {
+  document.getElementById('file-input').click();
+});
+
+document.getElementById('file-input').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = evt => {
+    try {
+      const imported = JSON.parse(evt.target.result);
+      if (!imported.sessions || !Array.isArray(imported.sessions)) {
+        throw new Error('Неверный формат');
+      }
+      mergeData(imported);
+      showToast(`📥 Импортировано: ${imported.sessions.length} тренировок`);
+      renderStats();
+    } catch (err) {
+      showToast('❌ Ошибка: неверный файл', '#ff5a5a');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+// Синхронизация через код
+document.getElementById('btn-code').addEventListener('click', () => {
+  codeModalMode = 'export';
+  codeModalTitle.textContent = '🔗 Код для переноса';
+  codeModalDesc.textContent = 'Скопируй этот код и вставь на другом устройстве';
+  codeActionBtn.textContent = '📋 Копировать код';
+  codeActionBtn.classList.add('primary');
+
+  const data = loadData();
+  const json = JSON.stringify(data);
+  try {
+    codeTextarea.value = btoa(unescape(encodeURIComponent(json)));
+  } catch (e) {
+    codeTextarea.value = json;
+  }
+  codeTextarea.readOnly = true;
+  codeModal.classList.add('show');
+});
+
+codeActionBtn.addEventListener('click', async () => {
+  if (codeModalMode === 'export') {
+    try {
+      codeTextarea.select();
+      await navigator.clipboard.writeText(codeTextarea.value);
+      showToast('📋 Код скопирован');
+    } catch (e) {
+      document.execCommand('copy');
+      showToast('📋 Код скопирован');
+    }
+  } else {
+    const code = codeTextarea.value.trim();
+    if (!code) {
+      showToast('Вставь код', '#ff7a4a');
+      return;
+    }
+    try {
+      let json;
+      try {
+        json = decodeURIComponent(escape(atob(code)));
+      } catch {
+        json = code;
+      }
+      const imported = JSON.parse(json);
+      if (!imported.sessions || !Array.isArray(imported.sessions)) {
+        throw new Error('Неверный формат');
+      }
+      mergeData(imported);
+      showToast(`📥 Импортировано: ${imported.sessions.length} тренировок`);
+      codeModal.classList.remove('show');
+      renderStats();
+    } catch (err) {
+      showToast('❌ Неверный код', '#ff5a5a');
+    }
+  }
+});
+
+codeTextarea.addEventListener('focus', () => {
+  if (codeModalMode === 'export') {
+    codeModalMode = 'import';
+    codeModalTitle.textContent = '📥 Вставь код с другого устройства';
+    codeModalDesc.textContent = 'Вставь код и нажми «Импортировать»';
+    codeActionBtn.textContent = '📥 Импортировать';
+    codeTextarea.value = '';
+    codeTextarea.readOnly = false;
+  }
+});
+
+document.getElementById('code-close-btn').addEventListener('click', () => {
+  codeModal.classList.remove('show');
+});
+codeModal.addEventListener('click', e => {
+  if (e.target === codeModal) codeModal.classList.remove('show');
+});
+
+// Умное слияние данных
+function mergeData(imported) {
+  const current = loadData();
+  const map = new Map();
+  current.sessions.forEach(s => map.set(s.key, s));
+  imported.sessions.forEach(s => {
+    const existing = map.get(s.key);
+    if (!existing) {
+      map.set(s.key, s);
+    } else {
+      if (s.saved && !existing.saved) {
+        map.set(s.key, s);
+      }
+    }
+  });
+  saveData({ sessions: Array.from(map.values()) });
+}
+
+// ==================== ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ (JSONBin) ====================
+const BIN_ID = '6b1126589ae09061bb940803';
+const API_KEY = '$2a$10$7UqFzaVg3jXTPA7l0CpREeWHlnHThYYLtAbqqZoDFvJMrvw80U0iy';
+
+// Загрузка данных из облака
+document.getElementById('btn-cloud-load').addEventListener('click', async () => {
+  showToast('⏳ Скачивание из облака...', '#4a9eff');
+  try {
+    const response = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
+      method: 'GET',
+      headers: { 'X-Master-Key': API_KEY }
+    });
+    if (!response.ok) throw new Error('Ошибка сервера');
+    const result = await response.json();
+    const imported = result.record;
+    if (imported && imported.sessions) {
+      mergeData(imported);
+      showToast(`☁️ Загружено: ${imported.sessions.length} тренировок`);
+      renderStats();
+      renderWorkout();
+    } else {
+      showToast('⚠️ В облаке пока нет данных', '#ffd166');
+    }
+  } catch (err) {
+    showToast('❌ Ошибка загрузки. Проверь ключи и интернет', '#ff5a5a');
+    console.error(err);
+  }
+});
+
+// Сохранение данных в облако
+document.getElementById('btn-cloud-save').addEventListener('click', async () => {
+  const data = loadData();
+  if (data.sessions.length === 0) {
+    showToast('Нет данных для сохранения', '#ff7a4a');
+    return;
+  }
+  showToast('⏳ Загрузка в облако...', '#4a9eff');
+  try {
+    const response = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Master-Key': API_KEY
+      },
+      body: JSON.stringify(data)
+    });
+    if (!response.ok) throw new Error('Ошибка сервера');
+    showToast(`☁️ Сохранено в облако (${data.sessions.length} тренировок)`);
+  } catch (err) {
+    showToast('❌ Ошибка сохранения. Проверь ключи и интернет', '#ff5a5a');
+    console.error(err);
+  }
+});
 
 // ==================== ИНИЦИАЛИЗАЦИЯ ====================
 renderWorkout();
