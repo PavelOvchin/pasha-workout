@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Тренировки Паши</title>
+
+<!-- PWA: манифест и мета-теги -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1a2332">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Тренировки">
+<link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjgwIiBmaWxsPSIjMWEyMzMyIi8+PGNpcmNsZSBjeD0iMjU2IiBjeT0iMjU2IiByPSIxODAiIGZpbGw9IiM0YTllZmYiLz48dGV4dCB4PSIyNTYiIHk9IjMzMCIgZm9udC1zaXplPSIyNjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmYiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC13ZWlnaHQ9ImJvbGQiPvCfkao8L3RleHQ+PC9zdmc+">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0f1419;
+    color: #e6e6e6;
+    min-height: 100vh;
+    padding-bottom: 100px;
+    font-size: 15px;
+  }
+  header {
+    background: linear-gradient(135deg, #1a2332 0%, #0f1419 100%);
+    padding: 16px;
+    border-bottom: 1px solid #2a3441;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  header h1 {
+    font-size: 18px;
+    font-weight: 600;
+    color: #fff;
+    text-align: center;
+  }
+  .bell-btn {
+    background: transparent;
+    border: none;
+    color: #8b95a5;
+    font-size: 22px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: all 0.2s;
+  }
+  .bell-btn:active { background: #2a3441; color: #4a9eff; }
+  .tabs {
+    display: flex;
+    background: #1a2332;
+    border-bottom: 1px solid #2a3441;
+    position: sticky;
+    top: 56px;
+    z-index: 9;
+  }
+  .tab {
+    flex: 1;
+    padding: 14px;
+    text-align: center;
+    cursor: pointer;
+    color: #8b95a5;
+    font-weight: 500;
+    font-size: 15px;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+  }
+  .tab.active { color: #4a9eff; border-bottom-color: #4a9eff; }
+  .container { padding: 16px; }
+  .day-selector {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .day-btn {
+    padding: 14px;
+    border-radius: 10px;
+    border: 2px solid #2a3441;
+    background: #1a2332;
+    color: #e6e6e6;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .day-btn.active {
+    background: linear-gradient(135deg, #4a9eff 0%, #2d7dd2 100%);
+    border-color: #4a9eff;
+    color: #fff;
+  }
+  .day-btn.active.day-2 {
+    background: linear-gradient(135deg, #ff7a4a 0%, #d2552d 100%);
+    border-color: #ff7a4a;
+  }
+  .date-picker-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #1a2332;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    border: 1px solid #2a3441;
+  }
+  .date-picker-wrap .label {
+    color: #8b95a5;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .date-picker-wrap input[type="date"] {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    outline: none;
+    color-scheme: dark;
+    font-family: inherit;
+  }
+  .today-btn {
+    background: #2a3441;
+    border: none;
+    color: #4a9eff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .today-btn:active { background: #4a9eff; color: #fff; }
+  .exercise-card {
+    background: #1a2332;
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+    border: 1px solid #2a3441;
+  }
+  .exercise-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+  .exercise-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    flex: 1;
+    line-height: 1.3;
+  }
+  .exercise-meta {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .meta-badge {
+    font-size: 11px;
+    padding: 3px 8px;
+    background: #2a3441;
+    border-radius: 6px;
+    color: #8b95a5;
+  }
+  .sets-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  .sets-table th {
+    text-align: left;
+    font-size: 11px;
+    color: #8b95a5;
+    font-weight: 500;
+    padding: 6px 4px;
+    border-bottom: 1px solid #2a3441;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .sets-table td { padding: 6px 4px; font-size: 14px; border-bottom: 1px solid #1f2937; }
+  .set-num { color: #8b95a5; font-weight: 600; width: 30px; }
+  .weight-cell, .reps-cell { display: flex; align-items: center; gap: 4px; }
+  .mini-btn {
+    width: 28px; height: 28px; border-radius: 6px; border: none;
+    background: #2a3441; color: #e6e6e6; font-size: 16px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s;
+  }
+  .mini-btn:active { background: #4a9eff; }
+  .value-input {
+    width: 50px; text-align: center; background: #0f1419;
+    border: 1px solid #2a3441; color: #fff; border-radius: 6px;
+    padding: 6px 4px; font-size: 14px; font-weight: 600;
+  }
+  .value-input:focus { outline: none; border-color: #4a9eff; }
+  .delete-set { background: transparent; color: #ff5a5a; font-size: 18px; padding: 4px 8px; }
+  .add-set-btn {
+    width: 100%; padding: 10px; margin-top: 8px;
+    background: #2a3441; border: 1px dashed #4a9eff; color: #4a9eff;
+    border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .add-set-btn:active { background: #4a9eff; color: #fff; }
+  .empty-state { text-align: center; color: #8b95a5; padding: 40px 20px; font-size: 14px; }
+  .chart-container {
+    background: #1a2332; border-radius: 12px; padding: 14px;
+    margin-bottom: 12px; border: 1px solid #2a3441;
+  }
+  .chart-container h3 { font-size: 14px; margin-bottom: 12px; color: #fff; }
+  .chart-wrapper { position: relative; height: 240px; }
+  .hidden { display: none !important; }
+  .section-title {
+    font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;
+    color: #8b95a5; margin: 16px 0 8px 0; font-weight: 600;
+  }
+  .session-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px; background: #0f1419; border-radius: 8px; margin-bottom: 8px;
+  }
+  .session-info { flex: 1; }
+  .session-date { font-size: 14px; font-weight: 600; color: #fff; }
+  .session-day { font-size: 12px; color: #8b95a5; margin-top: 2px; }
+  .session-delete {
+    background: transparent; border: none; color: #ff5a5a;
+    font-size: 20px; cursor: pointer; padding: 4px 8px;
+  }
+  .save-bar {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(180deg, transparent 0%, #0f1419 30%);
+    padding: 20px 16px 16px; z-index: 20;
+  }
+  .save-btn {
+    width: 100%; padding: 16px;
+    background: linear-gradient(135deg, #50c878 0%, #2d9d5a 100%);
+    border: none; color: #fff; font-size: 16px; font-weight: 700;
+    border-radius: 12px; cursor: pointer;
+    box-shadow: 0 4px 20px rgba(80, 200, 120, 0.3);
+    transition: transform 0.1s;
+  }
+  .save-btn:active { transform: scale(0.98); }
+  .save-btn.saved { background: linear-gradient(135deg, #2d9d5a 0%, #1f7a42 100%); }
+  .toast {
+    position: fixed; top: 80px; left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: #50c878; color: #fff; padding: 12px 20px;
+    border-radius: 10px; font-weight: 600; font-size: 14px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    opacity: 0; transition: all 0.3s; pointer-events: none; z-index: 100;
+    max-width: 90%; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* PWA: баннер установки */
+  .install-banner {
+    position: fixed; bottom: 90px; left: 16px; right: 16px;
+    background: linear-gradient(135deg, #4a9eff 0%, #2d7dd2 100%);
+    color: #fff; padding: 14px 16px; border-radius: 12px;
+    display: none; align-items: center; gap: 12px;
+    box-shadow: 0 4px 20px rgba(74, 158, 255, 0.4);
+    z-index: 15; animation: slideUp 0.3s ease-out;
+  }
+  .install-banner.show { display: flex; }
+  .install-banner .icon { font-size: 24px; }
+  .install-banner .text { flex: 1; font-size: 13px; font-weight: 500; line-height: 1.3; }
+  .install-banner .btn-install {
+    background: #fff; color: #4a9eff; border: none;
+    padding: 8px 14px; border-radius: 8px; font-weight: 700;
+    font-size: 13px; cursor: pointer; white-space: nowrap;
+  }
+  .install-banner .btn-close {
+    background: transparent; border: none; color: rgba(255,255,255,0.7);
+    font-size: 20px; cursor: pointer; padding: 0 4px;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  /* Офлайн-индикатор */
+  .offline-banner {
+    position: fixed; top: 56px; left: 0; right: 0;
+    background: #ffd166; color: #0f1419; text-align: center;
+    padding: 6px; font-size: 12px; font-weight: 600;
+    display: none; z-index: 11;
+  }
+  .offline-banner.show { display: block; }
+
+  /* Модалка напоминаний */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    display: none; align-items: center; justify-content: center;
+    z-index: 50; padding: 16px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: #1a2332; border-radius: 16px; padding: 20px;
+    max-width: 400px; width: 100%; border: 1px solid #2a3441;
+  }
+  .modal h2 { font-size: 18px; margin-bottom: 16px; color: #fff; }
+  .modal p { font-size: 14px; color: #8b95a5; margin-bottom: 16px; line-height: 1.5; }
+  .reminder-option {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px; background: #0f1419; border-radius: 8px;
+    margin-bottom: 8px; cursor: pointer; transition: background 0.15s;
+  }
+  .reminder-option:active { background: #2a3441; }
+  .reminder-option .label { font-size: 14px; color: #fff; }
+  .reminder-option .desc { font-size: 12px; color: #8b95a5; margin-top: 2px; }
+  .modal-close {
+    width: 100%; padding: 12px; margin-top: 12px;
+    background: #2a3441; border: none; color: #e6e6e6;
+    border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .perm-status {
+    padding: 10px; border-radius: 8px; font-size: 13px;
+    margin-bottom: 12px; text-align: center;
+  }
+  .perm-granted { background: rgba(80, 200, 120, 0.15); color: #50c878; }
+  .perm-denied { background: rgba(255, 90, 90, 0.15); color: #ff5a5a; }
+  .perm-default { background: rgba(74, 158, 255, 0.15); color: #4a9eff; }
+
+  @media (min-width: 600px) {
+    .container { max-width: 600px; margin: 0 auto; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💪 Тренировки Паши</h1>
+  <button class="bell-btn" id="bell-btn" title="Напоминания">🔔</button>
+</header>
+
+<div class="tabs">
+  <div class="tab active" data-tab="workout">Тренировка</div>
+  <div class="tab" data-tab="stats">Статистика</div>
+</div>
+
+<div class="container">
+  <div id="workout-view">
+    <div class="day-selector">
+      <button class="day-btn active" data-day="1">День 1</button>
+      <button class="day-btn day-2" data-day="2">День 2</button>
+    </div>
+
+    <div class="date-picker-wrap">
+      <span class="label">📅 Дата:</span>
+      <input type="date" id="date-input">
+      <button class="today-btn" id="today-btn">Сегодня</button>
+    </div>
+
+    <div id="exercises-container"></div>
+  </div>
+
+  <div id="stats-view" class="hidden">
+    <div class="section-title">Дашборд</div>
+    <div class="chart-container">
+      <h3>📈 Динамика среднего веса по упражнениям</h3>
+      <div class="chart-wrapper"><canvas id="chart-exercises"></canvas></div>
+    </div>
+    <div class="chart-container">
+      <h3>📊 Динамика общего среднего веса</h3>
+      <div class="chart-wrapper"><canvas id="chart-total"></canvas></div>
+    </div>
+    <div class="section-title">История тренировок</div>
+    <div id="sessions-list"></div>
+  </div>
+</div>
+
+<!-- Нижняя панель сохранения -->
+<div class="save-bar" id="save-bar">
+  <button class="save-btn" id="save-btn">💾 Сохранить тренировку</button>
+</div>
+
+<!-- Баннер установки PWA -->
+<div class="install-banner" id="install-banner">
+  <div class="icon">📲</div>
+  <div class="text">Установить как приложение<br><small style="opacity:0.8">Работает офлайн, без рекламы</small></div>
+  <button class="btn-install" id="btn-install">Установить</button>
+  <button class="btn-close" id="btn-close-install">×</button>
+</div>
+
+<!-- Индикатор офлайн -->
+<div class="offline-banner" id="offline-banner">⚡ Режим офлайн — данные сохраняются локально</div>
+
+<!-- Модалка напоминаний -->
+<div class="modal-overlay" id="reminder-modal">
+  <div class="modal">
+    <h2>🔔 Напоминания</h2>
+    <div id="perm-status" class="perm-status"></div>
+    <p>Получай уведомление перед тренировкой, чтобы не пропустить</p>
+    <div id="reminder-options"></div>
+    <button class="modal-close" id="modal-close">Закрыть</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== ДАННЫЕ УПРАЖНЕНИЙ ====================
+const EXERCISES = {
+  1: [
+    { name: "Жим в рычажном тренажёре Hammer (горизонтальный)", sets: 3, reps: "10-12", rest: "2-3 мин" },
+    { name: "Жим гантелей на наклонной скамье (30°)", sets: 3, reps: "10-12", rest: "2 мин" },
+    { name: "Сведение рук в Пек-дек («Бабочка»)", sets: 3, reps: "15", rest: "2 мин" },
+    { name: "Жим на трицепс в тренажёре", sets: 3, reps: "15", rest: "2 мин" },
+    { name: "Разгибание рук на трицепс в кроссовере", sets: 3, reps: "15", rest: "2 мин" }
+  ],
+  2: [
+    { name: "Тяга верхнего блока обратным хватом", sets: 3, reps: "10-12", rest: "2-3 мин" },
+    { name: "Тяга горизонтального блока к поясу", sets: 3, reps: "12", rest: "2 мин" },
+    { name: "Горизонтальная тяга в рычажном тренажёре (по одной руке)", sets: 3, reps: "15", rest: "2 мин" },
+    { name: "Пуловер в кроссовере с канатом", sets: 3, reps: "15", rest: "1.5 мин" },
+    { name: "Подъём штанги на бицепс (EZ-гриф)", sets: 3, reps: "12", rest: "1.5 мин" },
+    { name: "Подъём на бицепс нейтральным хватом (Hammer Curl)", sets: 3, reps: "12", rest: "1.5 мин" }
+  ]
+};
+
+// ==================== СОСТОЯНИЕ ====================
+let state = {
+  currentDay: 1,
+  currentDate: new Date().toISOString().split('T')[0],
+  currentSession: null,
+  isSaved: true
+};
+
+// ==================== LOCAL STORAGE ====================
+function loadData() {
+  const raw = localStorage.getItem('pasha_workouts');
+  return raw ? JSON.parse(raw) : { sessions: [] };
+}
+function saveData(data) { localStorage.setItem('pasha_workouts', JSON.stringify(data)); }
+function getSessionKey(day, date) { return `${date}_day${day}`; }
+function getCurrentSession() {
+  const data = loadData();
+  const key = getSessionKey(state.currentDay, state.currentDate);
+  let session = data.sessions.find(s => s.key === key);
+  if (!session) {
+    session = { key, date: state.currentDate, day: state.currentDay, saved: false, exercises: {} };
+    EXERCISES[state.currentDay].forEach(ex => { session.exercises[ex.name] = { sets: [] }; });
+  }
+  return session;
+}
+function persistCurrentSession() {
+  const data = loadData();
+  const idx = data.sessions.findIndex(s => s.key === state.currentSession.key);
+  if (idx >= 0) data.sessions[idx] = state.currentSession;
+  else data.sessions.push(state.currentSession);
+  saveData(data);
+}
+
+// ==================== УВЕДОМЛЕНИЯ (TOAST) ====================
+function showToast(message, color = '#50c878') {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.style.background = color;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+function updateSaveButton() {
+  const btn = document.getElementById('save-btn');
+  if (state.isSaved) {
+    btn.textContent = '✓ Сохранено';
+    btn.classList.add('saved');
+  } else {
+    btn.textContent = '💾 Сохранить тренировку';
+    btn.classList.remove('saved');
+  }
+}
+function markUnsaved() {
+  state.isSaved = false;
+  state.currentSession.saved = false;
+  updateSaveButton();
+}
+
+// ==================== ОТРИСОВКА ТРЕНИРОВКИ ====================
+function renderWorkout() {
+  const container = document.getElementById('exercises-container');
+  container.innerHTML = '';
+  state.currentSession = getCurrentSession();
+  document.getElementById('date-input').value = state.currentDate;
+  updateSaveButton();
+
+  EXERCISES[state.currentDay].forEach((ex, exIdx) => {
+    const card = document.createElement('div');
+    card.className = 'exercise-card';
+    card.innerHTML = `
+      <div class="exercise-header">
+        <div class="exercise-name">${exIdx + 1}. ${ex.name}</div>
+      </div>
+      <div class="exercise-meta">
+        <span class="meta-badge">🎯 ${ex.sets} × ${ex.reps}</span>
+        <span class="meta-badge">⏱ ${ex.rest}</span>
+      </div>
+      <table class="sets-table">
+        <thead>
+          <tr><th>№</th><th>Вес (кг)</th><th>Повторы</th><th></th></tr>
+        </thead>
+        <tbody id="sets-body-${exIdx}"></tbody>
+      </table>
+      <button class="add-set-btn" data-ex="${exIdx}">+ Добавить подход</button>
+    `;
+    container.appendChild(card);
+    renderSets(exIdx);
+  });
+
+  document.querySelectorAll('.add-set-btn').forEach(btn => {
+    btn.addEventListener('click', e => addSet(parseInt(e.target.dataset.ex)));
+  });
+}
+
+function renderSets(exIdx) {
+  const exName = EXERCISES[state.currentDay][exIdx].name;
+  const exData = state.currentSession.exercises[exName];
+  const tbody = document.getElementById(`sets-body-${exIdx}`);
+  tbody.innerHTML = '';
+
+  if (exData.sets.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:#8b95a5;font-size:12px;padding:12px;">Нет подходов</td></tr>`;
+    return;
+  }
+
+  exData.sets.forEach((set, setIdx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="set-num">${setIdx + 1}</td>
+      <td>
+        <div class="weight-cell">
+          <button class="mini-btn" data-action="dec" data-ex="${exIdx}" data-set="${setIdx}" data-field="weight">−</button>
+          <input type="number" class="value-input" value="${set.weight || ''}" data-ex="${exIdx}" data-set="${setIdx}" data-field="weight" placeholder="0" inputmode="decimal">
+          <button class="mini-btn" data-action="inc" data-ex="${exIdx}" data-set="${setIdx}" data-field="weight">+</button>
+        </div>
+      </td>
+      <td>
+        <div class="reps-cell">
+          <button class="mini-btn" data-action="dec" data-ex="${exIdx}" data-set="${setIdx}" data-field="reps">−</button>
+          <input type="number" class="value-input" value="${set.reps || ''}" data-ex="${exIdx}" data-set="${setIdx}" data-field="reps" placeholder="0" inputmode="numeric">
+          <button class="mini-btn" data-action="inc" data-ex="${exIdx}" data-set="${setIdx}" data-field="reps">+</button>
+        </div>
+      </td>
+      <td><button class="mini-btn delete-set" data-ex="${exIdx}" data-set="${setIdx}">×</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  tbody.querySelectorAll('.mini-btn[data-action]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const b = e.currentTarget;
+      const exIdx = parseInt(b.dataset.ex);
+      const setIdx = parseInt(b.dataset.set);
+      const field = b.dataset.field;
+      const action = b.dataset.action;
+      const exName = EXERCISES[state.currentDay][exIdx].name;
+      const set = state.currentSession.exercises[exName].sets[setIdx];
+      const step = field === 'weight' ? 2.5 : 1;
+      const current = parseFloat(set[field]) || 0;
+      let newVal = action === 'inc' ? current + step : current - step;
+      if (newVal < 0) newVal = 0;
+      set[field] = Math.round(newVal * 10) / 10;
+      persistCurrentSession();
+      markUnsaved();
+      renderSets(exIdx);
+    });
+  });
+
+  tbody.querySelectorAll('.value-input').forEach(input => {
+    input.addEventListener('change', e => {
+      const exIdx = parseInt(e.target.dataset.ex);
+      const setIdx = parseInt(e.target.dataset.set);
+      const field = e.target.dataset.field;
+      const exName = EXERCISES[state.currentDay][exIdx].name;
+      const val = parseFloat(e.target.value);
+      state.currentSession.exercises[exName].sets[setIdx][field] = isNaN(val) ? 0 : Math.round(val * 10) / 10;
+      persistCurrentSession();
+      markUnsaved();
+    });
+  });
+
+  tbody.querySelectorAll('.delete-set').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const exIdx = parseInt(e.currentTarget.dataset.ex);
+      const setIdx = parseInt(e.currentTarget.dataset.set);
+      const exName = EXERCISES[state.currentDay][exIdx].name;
+      state.currentSession.exercises[exName].sets.splice(setIdx, 1);
+      persistCurrentSession();
+      markUnsaved();
+      renderSets(exIdx);
+    });
+  });
+}
+
+function addSet(exIdx) {
+  const exName = EXERCISES[state.currentDay][exIdx].name;
+  const exData = state.currentSession.exercises[exName];
+  const lastSet = exData.sets[exData.sets.length - 1];
+  exData.sets.push({
+    weight: lastSet ? lastSet.weight : 0,
+    reps: lastSet ? lastSet.reps : 10
+  });
+  persistCurrentSession();
+  markUnsaved();
+  renderSets(exIdx);
+}
+
+// ==================== ЯВНОЕ СОХРАНЕНИЕ ====================
+document.getElementById('save-btn').addEventListener('click', async () => {
+  state.currentSession.saved = true;
+  state.isSaved = true;
+  persistCurrentSession();
+  updateSaveButton();
+  showToast('✓ Тренировка сохранена');
+
+  // После первого сохранения — предлагаем настроить напоминания
+  if (!localStorage.getItem('pwa_reminder_offered')) {
+    localStorage.setItem('pwa_reminder_offered', '1');
+    setTimeout(() => openReminderModal(), 1500);
+  }
+});
+
+// ==================== СТАТИСТИКА ====================
+let chartExercises = null;
+let chartTotal = null;
+
+function renderStats() {
+  const data = loadData();
+  const sessions = data.sessions.filter(s => s.saved).slice().sort((a, b) => a.date.localeCompare(b.date));
+  const listEl = document.getElementById('sessions-list');
+  listEl.innerHTML = '';
+  if (sessions.length === 0) {
+    listEl.innerHTML = '<div class="empty-state">Пока нет сохранённых тренировок.<br>Нажмите «Сохранить тренировку» после завершения.</div>';
+  } else {
+    sessions.slice().reverse().forEach(s => {
+      const d = new Date(s.date);
+      const months = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+      const totalSets = Object.values(s.exercises).reduce((sum, ex) => sum + ex.sets.length, 0);
+      const item = document.createElement('div');
+      item.className = 'session-item';
+      item.innerHTML = `
+        <div class="session-info">
+          <div class="session-date">${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}</div>
+          <div class="session-day">День ${s.day} • ${totalSets} подходов</div>
+        </div>
+        <button class="session-delete" data-key="${s.key}">×</button>
+      `;
+      listEl.appendChild(item);
+    });
+    listEl.querySelectorAll('.session-delete').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const key = e.currentTarget.dataset.key;
+        if (confirm('Удалить эту тренировку?')) {
+          const data = loadData();
+          data.sessions = data.sessions.filter(s => s.key !== key);
+          saveData(data);
+          renderStats();
+        }
+      });
+    });
+  }
+  renderCharts(sessions);
+}
+
+function renderCharts(sessions) {
+  const dateMap = {};
+  sessions.forEach(s => {
+    if (!dateMap[s.date]) dateMap[s.date] = { exercises: {}, totalWeights: [] };
+    Object.entries(s.exercises).forEach(([name, exData]) => {
+      if (exData.sets.length === 0) return;
+      const avgW = exData.sets.reduce((sum, set) => sum + (parseFloat(set.weight) || 0), 0) / exData.sets.length;
+      dateMap[s.date].exercises[name] = avgW;
+      dateMap[s.date].totalWeights.push(avgW);
+    });
+    if (dateMap[s.date].totalWeights.length > 0) {
+      dateMap[s.date].total = dateMap[s.date].totalWeights.reduce((a, b) => a + b, 0) / dateMap[s.date].totalWeights.length;
+    } else {
+      dateMap[s.date].total = 0;
+    }
+  });
+
+  const dates = Object.keys(dateMap).sort();
+  const labels = dates.map(d => {
+    const dt = new Date(d);
+    return `${dt.getDate()}.${String(dt.getMonth() + 1).padStart(2, '0')}`;
+  });
+
+  const allExerciseNames = new Set();
+  sessions.forEach(s => Object.keys(s.exercises).forEach(n => allExerciseNames.add(n)));
+  const exerciseNames = Array.from(allExerciseNames);
+  const colors = ['#4a9eff', '#ff7a4a', '#50c878', '#ffd166', '#c77dff', '#ff6b9d', '#06d6a0', '#ef476f'];
+
+  const datasets1 = exerciseNames.map((name, i) => ({
+    label: name.length > 25 ? name.substring(0, 25) + '…' : name,
+    data: dates.map(d => dateMap[d].exercises[name] || null),
+    borderColor: colors[i % colors.length],
+    backgroundColor: colors[i % colors.length] + '33',
+    tension: 0.3, spanGaps: true, pointRadius: 4, pointHoverRadius: 6, borderWidth: 2
+  }));
+
+  const datasets2 = [{
+    label: 'Средний вес (все упражнения)',
+    data: dates.map(d => dateMap[d].total ? Math.round(dateMap[d].total * 10) / 10 : null),
+    borderColor: '#4a9eff',
+    backgroundColor: 'rgba(74, 158, 255, 0.2)',
+    tension: 0.3, fill: true, pointRadius: 5, pointHoverRadius: 7, borderWidth: 3
+  }];
+
+  const chartOpts = {
+    responsive: true, maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { labels: { color: '#e6e6e6', font: { size: 11 }, boxWidth: 12 } },
+      tooltip: { backgroundColor: '#1a2332', titleColor: '#fff', bodyColor: '#e6e6e6', borderColor: '#2a3441', borderWidth: 1 }
+    },
+    scales: {
+      x: { ticks: { color: '#8b95a5', font: { size: 11 } }, grid: { color: '#2a3441' } },
+      y: {
+        ticks: { color: '#8b95a5', font: { size: 11 } },
+        grid: { color: '#2a3441' },
+        title: { display: true, text: 'Вес (кг)', color: '#8b95a5' }
+      }
+    }
+  };
+
+  if (chartExercises) chartExercises.destroy();
+  if (chartTotal) chartTotal.destroy();
+
+  chartExercises = new Chart(document.getElementById('chart-exercises'), {
+    type: 'line', data: { labels, datasets: datasets1 }, options: chartOpts
+  });
+  chartTotal = new Chart(document.getElementById('chart-total'), {
+    type: 'line', data: { labels, datasets: datasets2 }, options: chartOpts
+  });
+}
+
+// ==================== НАВИГАЦИЯ ====================
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const tabName = tab.dataset.tab;
+    document.getElementById('workout-view').classList.toggle('hidden', tabName !== 'workout');
+    document.getElementById('stats-view').classList.toggle('hidden', tabName !== 'stats');
+    document.getElementById('save-bar').classList.toggle('hidden', tabName !== 'workout');
+    if (tabName === 'stats') renderStats();
+  });
+});
+
+document.querySelectorAll('.day-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.currentDay = parseInt(btn.dataset.day);
+    renderWorkout();
+  });
+});
+
+// ==================== ВЫБОР ДАТЫ ====================
+const dateInput = document.getElementById('date-input');
+dateInput.addEventListener('change', e => {
+  if (e.target.value) {
+    state.currentDate = e.target.value;
+    renderWorkout();
+  }
+});
+document.getElementById('today-btn').addEventListener('click', () => {
+  state.currentDate = new Date().toISOString().split('T')[0];
+  renderWorkout();
+});
+
+// ==================== PWA: УСТАНОВКА ====================
+let deferredPrompt = null;
+const installBanner = document.getElementById('install-banner');
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (!localStorage.getItem('pwa_install_dismissed')) {
+    installBanner.classList.add('show');
+  }
+});
+
+document.getElementById('btn-install').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  if (outcome === 'accepted') showToast('🎉 Приложение установлено!', '#50c878');
+  deferredPrompt = null;
+  installBanner.classList.remove('show');
+});
+
+document.getElementById('btn-close-install').addEventListener('click', () => {
+  installBanner.classList.remove('show');
+  localStorage.setItem('pwa_install_dismissed', '1');
+});
+
+window.addEventListener('appinstalled', () => {
+  installBanner.classList.remove('show');
+  deferredPrompt = null;
+});
+
+// ==================== PWA: ОФЛАЙН ====================
+const offlineBanner = document.getElementById('offline-banner');
+function updateOnlineStatus() { offlineBanner.classList.toggle('show', !navigator.onLine); }
+window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+updateOnlineStatus();
+
+// ==================== PWA: SERVICE WORKER ====================
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(reg => console.log('SW зарегистрирован:', reg.scope))
+      .catch(err => console.log('Ошибка регистрации SW:', err));
+  });
+}
+
+// ==================== PWA: НАПОМИНАНИЯ ====================
+const reminderModal = document.getElementById('reminder-modal');
+const reminderOptions = document.getElementById('reminder-options');
+const permStatus = document.getElementById('perm-status');
+
+function getPermStatus() {
+  if (!('Notification' in window)) return 'unsupported';
+  return Notification.permission; // 'granted' | 'denied' | 'default'
+}
+
+function updatePermUI() {
+  const perm = getPermStatus();
+  permStatus.className = 'perm-status';
+  if (perm === 'granted') {
+    permStatus.classList.add('perm-granted');
+    permStatus.textContent = '✓ Уведомления разрешены';
+  } else if (perm === 'denied') {
+    permStatus.classList.add('perm-denied');
+    permStatus.textContent = '✗ Уведомления заблокированы. Разрешите в настройках браузера';
+  } else {
+    permStatus.classList.add('perm-default');
+    permStatus.textContent = '⚠ Требуется разрешение на уведомления';
+  }
+}
+
+function renderReminderOptions() {
+  const perm = getPermStatus();
+  reminderOptions.innerHTML = '';
+  if (perm !== 'granted') {
+    const btn = document.createElement('div');
+    btn.className = 'reminder-option';
+    btn.innerHTML = `
+      <div>
+        <div class="label">🔓 Разрешить уведомления</div>
+        <div class="desc">Нажмите, чтобы запросить разрешение</div>
+      </div>
+    `;
+    btn.addEventListener('click', async () => {
+      if (!('Notification' in window)) {
+        showToast('Уведомления не поддерживаются', '#ff5a5a');
+        return;
+      }
+      const result = await Notification.requestPermission();
+      updatePermUI();
+      renderReminderOptions();
+      if (result === 'granted') showToast('✓ Уведомления разрешены');
+    });
+    reminderOptions.appendChild(btn);
+    return;
+  }
+
+  const options = [
+    { label: 'Через 30 минут', desc: 'Тестовое уведомление для проверки', minutes: 30 },
+    { label: 'Через 1 час', desc: 'Напомнить о тренировке', minutes: 60 },
+    { label: 'Через 3 часа', desc: 'Напомнить ближе к вечеру', minutes: 180 },
+    { label: 'Завтра в 18:00', desc: 'Напоминание на завтра', minutes: null, tomorrow: true }
+  ];
+
+  options.forEach(opt => {
+    const el = document.createElement('div');
+    el.className = 'reminder-option';
+    el.innerHTML = `
+      <div>
+        <div class="label">${opt.label}</div>
+        <div class="desc">${opt.desc}</div>
+      </div>
+    `;
+    el.addEventListener('click', () => scheduleReminder(opt));
+    reminderOptions.appendChild(el);
+  });
+}
+
+function openReminderModal() {
+  updatePermUI();
+  renderReminderOptions();
+  reminderModal.classList.add('show');
+}
+
+document.getElementById('bell-btn').addEventListener('click', openReminderModal);
+document.getElementById('modal-close').addEventListener('click', () => {
+  reminderModal.classList.remove('show');
+});
+reminderModal.addEventListener('click', e => {
+  if (e.target === reminderModal) reminderModal.classList.remove('show');
+});
+
+function scheduleReminder(opt) {
+  let delayMs;
+  if (opt.tomorrow) {
+    const now = new Date();
+    const tomorrow = new Date(now);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(18, 0, 0, 0);
+    delayMs = tomorrow - now;
+    if (delayMs < 0) delayMs = 24 * 60 * 60 * 1000;
+  } else {
+    delayMs = opt.minutes * 60 * 1000;
+  }
+
+  // Сохраняем напоминание в localStorage, чтобы пережить перезагрузку
+  const reminders = JSON.parse(localStorage.getItem('pasha_reminders') || '[]');
+  const reminder = {
+    id: Date.now(),
+    fireAt: Date.now() + delayMs,
+    label: opt.label
+  };
+  reminders.push(reminder);
+  localStorage.setItem('pasha_reminders', JSON.stringify(reminders));
+
+  setTimeout(() => fireReminder(reminder.id), delayMs);
+
+  showToast(`⏰ Напоминание: ${opt.label}`);
+  reminderModal.classList.remove('show');
+}
+
+function fireReminder(id) {
+  if (getPermStatus() !== 'granted') return;
+  // Удаляем из списка активных
+  const reminders = JSON.parse(localStorage.getItem('pasha_reminders') || '[]');
+  const filtered = reminders.filter(r => r.id !== id);
+  localStorage.setItem('pasha_reminders', JSON.stringify(filtered));
+
+  // Показываем уведомление
+  try {
+    new Notification('💪 Пора на тренировку!', {
+      body: 'Не пропусти сегодняшнюю тренировку',
+      tag: 'workout-reminder-' + id,
+      vibrate: [200, 100, 200]
+    });
+  } catch (e) {
+    console.log('Ошибка показа уведомления:', e);
+  }
+}
+
+// Восстановление напоминаний после перезагрузки страницы
+function restoreReminders() {
+  if (getPermStatus() !== 'granted') return;
+  const reminders = JSON.parse(localStorage.getItem('pasha_reminders') || '[]');
+  const now = Date.now();
+  const active = [];
+  reminders.forEach(r => {
+    const delay = r.fireAt - now;
+    if (delay > 0) {
+      setTimeout(() => fireReminder(r.id), delay);
+      active.push(r);
+    }
+  });
+  localStorage.setItem('pasha_reminders', JSON.stringify(active));
+}
+
+// ==================== ИНИЦИАЛИЗАЦИЯ ====================
+renderWorkout();
+restoreReminders();
+</script>
+
+</body>
+</html>
